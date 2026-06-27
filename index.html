@@ -1,0 +1,870 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>Ulasan Maps - Sketch Dashboard</title>
+    
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Kalam:wght@400;700&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <style>
+        /* =========================================
+           STYLING UI/UX: TEMA CREATORLIFE SKETCH
+           ========================================= */
+        :root {
+            --bg-paper: #fdfbf7;
+            --bg-paper-darker: #f4f1ea;
+            --ink: #1e1e24;
+            --ink-light: #52525b;
+            
+            --marker-blue: #bfdbfe;
+            --marker-yellow: #fef08a;
+            --marker-green: #bbf7d0;
+            --marker-red: #fecaca;
+
+            --sketch-border: 2px solid var(--ink);
+            --sketch-radius: 255px 15px 225px 15px/15px 225px 15px 255px;
+            --sketch-radius-alt: 15px 225px 15px 255px/255px 15px 225px 15px;
+            --sketch-shadow: 4px 4px 0px var(--ink);
+
+            --font-sans: 'Inter', sans-serif;
+            --font-hand: 'Kalam', cursive;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+        body {
+            background-color: var(--bg-paper);
+            background-image: radial-gradient(#d4d4d8 1px, transparent 1px);
+            background-size: 20px 20px;
+            color: var(--ink);
+            font-family: var(--font-sans);
+            font-size: 13px;
+            min-height: 100vh;
+            overflow-x: hidden;
+            line-height: 1.5;
+        }
+
+        h1, h2, h3, .hand-font { font-family: var(--font-hand); font-weight: 700; letter-spacing: 0.5px; }
+
+        /* --- SISTEM TAMPILAN (HIDE/SHOW) --- */
+        .hidden { display: none !important; }
+
+        /* --- SKETCH TOAST NOTIFICATION --- */
+        #sketch-toast {
+            position: fixed;
+            bottom: 24px;
+            left: 50%;
+            transform: translateX(-50%) translateY(150%);
+            background: white;
+            border: var(--sketch-border);
+            border-radius: var(--sketch-radius);
+            box-shadow: var(--sketch-shadow);
+            padding: 12px 20px;
+            z-index: 9999;
+            font-family: var(--font-hand);
+            font-size: 15px;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            transition: transform 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            pointer-events: none;
+            max-width: 90vw; 
+            text-align: left;
+        }
+        #sketch-toast.show {
+            transform: translateX(-50%) translateY(0);
+        }
+
+        /* =========================================
+           HALAMAN LOGIN / DAFTAR
+           ========================================= */
+        #auth-screen {
+            position: fixed; inset: 0; z-index: 1000;
+            display: flex; flex-direction: column; justify-content: center; align-items: center;
+            padding: 20px; background-color: var(--bg-paper);
+            background-image: radial-gradient(#d4d4d8 1px, transparent 1px);
+            background-size: 20px 20px;
+        }
+
+        .admin-corner-wrapper {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            z-index: 1010;
+        }
+
+        .btn-admin-icon {
+            background: white;
+            border: var(--sketch-border);
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            cursor: pointer;
+            box-shadow: 2px 2px 0px var(--ink);
+            transition: all 0.2s ease;
+            color: var(--ink);
+        }
+        .btn-admin-icon:hover {
+            transform: scale(1.05) rotate(10deg);
+            background: var(--marker-yellow);
+        }
+        .btn-admin-icon:active {
+            transform: translate(1px, 1px);
+            box-shadow: 0px 0px 0px var(--ink);
+        }
+
+        .auth-logo {
+            width: 70px; height: 70px; background: var(--marker-yellow);
+            border: var(--sketch-border); border-radius: var(--sketch-radius);
+            box-shadow: var(--sketch-shadow); display: flex; justify-content: center;
+            align-items: center; margin: 0 auto 16px; transform: rotate(-3deg);
+        }
+        .auth-card {
+            width: 100%; max-width: 320px; background: white;
+            border: var(--sketch-border); border-radius: var(--sketch-radius-alt);
+            padding: 24px; box-shadow: var(--sketch-shadow);
+            animation: popIn 0.3s ease-out;
+        }
+        .input-label { font-family: var(--font-hand); font-size: 14px; font-weight: 700; color: var(--ink); display: block; margin-bottom: 5px; }
+        .input-control {
+            width: 100%; padding: 12px; margin-bottom: 15px;
+            background: var(--bg-paper-darker); border: var(--sketch-border);
+            border-radius: var(--sketch-radius); color: var(--ink);
+            font-size: 13px; font-family: var(--font-sans); outline: none; transition: all 0.2s;
+            resize: vertical;
+        }
+        .input-control:focus { background: white; box-shadow: 3px 3px 0px var(--marker-blue); transform: translate(-2px, -2px); }
+        .auth-switch { text-align: center; margin-top: 16px; font-size: 12px; font-weight: 600; }
+        .auth-switch span { color: #3b82f6; font-weight: 700; text-decoration: underline; cursor: pointer; }
+        .auth-status { text-align: center; font-weight: bold; font-size: 13px; margin-bottom: 10px; min-height: 20px; }
+
+        /* =========================================
+           HALAMAN UTAMA (MEMBER & ADMIN)
+           ========================================= */
+        .container { padding: 16px; max-width: 480px; margin: 0 auto; padding-bottom: 70px; }
+        
+        .navbar { 
+            position: sticky; top: 0; z-index: 100; background: var(--bg-paper);
+            border-bottom: var(--sketch-border); padding: 12px 20px;
+            display: flex; justify-content: space-between; align-items: center; 
+        }
+        .nav-brand { display: flex; align-items: center; gap: 10px; }
+        .nav-logo { 
+            width: 32px; height: 32px; background: var(--marker-yellow); 
+            border: 2px solid var(--ink); border-radius: 8px; 
+            display: flex; justify-content: center; align-items: center; transform: rotate(-5deg); 
+        }
+        .nav-title { font-family: var(--font-hand); font-size: 22px; color: var(--ink); }
+
+        .btn-logout { 
+            background: white; border: 2px solid var(--ink); color: var(--ink); 
+            border-radius: var(--sketch-radius); padding: 6px 10px; font-weight: 600;
+            cursor: pointer; display: flex; align-items: center; gap: 4px; 
+            box-shadow: 2px 2px 0px var(--ink); transition: all 0.2s; 
+        }
+        .btn-logout:active { transform: translate(1px,1px); box-shadow: 0 0 0; }
+
+        /* --- STATS GRID & CARDS --- */
+        .stats-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 24px; }
+        .stat-box { 
+            background: var(--bg-paper); border: var(--sketch-border); 
+            border-radius: var(--sketch-radius-alt); padding: 12px 8px; 
+            text-align: center; display: flex; flex-direction: column; align-items: center; gap: 4px; 
+            box-shadow: 2px 2px 0px var(--ink); transition: transform 0.2s; 
+        }
+        .stat-box:hover { transform: translateY(-2px); box-shadow: 4px 4px 0px var(--ink); }
+        .stat-icon { padding: 6px; border-radius: 50%; border: 2px solid var(--ink); margin-bottom: 4px; }
+        .icon-blue { background: var(--marker-blue); }
+        .icon-green { background: var(--marker-green); }
+        .icon-red { background: var(--marker-red); }
+        .stat-val { font-family: var(--font-hand); font-size: 24px; font-weight: 700; line-height: 1; }
+        .stat-lbl { font-size: 10px; font-weight: 700; text-transform: uppercase; }
+
+        .sketch-card { 
+            background: white; border: var(--sketch-border); border-radius: var(--sketch-radius-alt);
+            padding: 16px; box-shadow: var(--sketch-shadow); margin-bottom: 20px; 
+            position: relative; transition: transform 0.2s; 
+        }
+        .sketch-card:nth-child(even) { transform: rotate(0.5deg); }
+        .sketch-card:nth-child(odd) { transform: rotate(-0.5deg); }
+        .sketch-card:hover { transform: rotate(0deg) scale(1.01); z-index: 10; }
+
+        .card-header { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; border-bottom: 2px dashed var(--ink-light); padding-bottom: 8px;}
+        .review-text { font-family: var(--font-hand); font-size: 16px; line-height: 1.5; margin-bottom: 16px; white-space: pre-wrap; word-break: break-word; }
+        .teks-dicoret { text-decoration: line-through; color: var(--ink-light); opacity: 0.7; }
+
+        /* --- BUTTONS --- */
+        .btn-action { 
+            width: 100%; padding: 10px; background: white; border: var(--sketch-border);
+            border-radius: var(--sketch-radius); font-weight: 600; box-shadow: 2px 2px 0 var(--ink); 
+            display: flex; justify-content: center; align-items: center; gap: 6px; 
+            cursor: pointer; transition: all 0.2s; font-family: var(--font-sans);
+        }
+        .btn-action:hover { transform: translateY(-2px); box-shadow: 4px 4px 0 var(--ink); }
+        .btn-action:active { transform: translate(2px,2px); box-shadow: 0 0 0; }
+        
+        .btn-salin { background: var(--marker-yellow); }
+        .btn-disabled { background: var(--bg-paper-darker); color: var(--ink-light); border-color: var(--ink-light); box-shadow: none; cursor: not-allowed; }
+        .btn-disabled:hover { transform: none; box-shadow: none; }
+        .btn-disabled:active { transform: none; box-shadow: none; }
+
+        .btn-primary { 
+            width: 100%; padding: 14px; border-radius: var(--sketch-radius-alt); 
+            background: var(--ink); color: white; border: var(--sketch-border); 
+            font-size: 16px; font-family: var(--font-hand); cursor: pointer; 
+            transition: all 0.2s; display: flex; justify-content: center; align-items: center; gap: 8px; 
+            box-shadow: var(--sketch-shadow); 
+        }
+        .btn-primary:active { transform: translate(2px, 2px); box-shadow: 0px 0px 0px var(--ink); }
+        
+        @keyframes popIn { from { opacity: 0; transform: scale(0.95); } to { opacity: 1; transform: scale(1); } }
+    </style>
+</head>
+<body>
+
+    <div id="sketch-toast">
+        <div id="toast-icon-container"></div>
+        <span id="toast-text">Teks tersalin!</span>
+    </div>
+
+    <div id="auth-screen">
+        <div class="admin-corner-wrapper">
+            <button class="btn-admin-icon" onclick="switchForm('admin')" title="Mode Admin">
+                <i data-lucide="lock" size="18"></i>
+            </button>
+        </div>
+
+        <div class="auth-logo"><i data-lucide="map" size="36" stroke-width="2.5"></i></div>
+        <h1 id="auth-title" style="margin-bottom: 20px; font-size: 26px; text-align: center;">Ulasan Maps</h1>
+
+        <div class="auth-card">
+            <div id="form-login">
+                <div class="auth-status" id="login-status"></div>
+                <span class="input-label">Username (Nama Panggilan)</span>
+                <input id="log-user" type="text" class="input-control" placeholder="Ketik nama kamu...">
+                
+                <span class="input-label">Kata Sandi</span>
+                <input id="log-pass" type="password" class="input-control" placeholder="••••••••">
+                
+                <button class="btn-primary" onclick="loginUser()">Masuk <i data-lucide="log-in" size="18"></i></button>
+                <div class="auth-switch">Belum punya buku? <span onclick="switchForm('register')">Daftar Sini</span></div>
+            </div>
+
+            <div id="form-register" class="hidden">
+                <div class="auth-status" id="reg-status"></div>
+                <span class="input-label">Bikin Username</span>
+                <input id="reg-user" type="text" class="input-control" placeholder="Nama tanpa spasi">
+                
+                <span class="input-label">Bikin Kata Sandi</span>
+                <input id="reg-pass" type="password" class="input-control" placeholder="Minimal 6 huruf/angka">
+                
+                <button class="btn-primary" style="background: var(--marker-green); color: var(--ink);" onclick="registerUser()">Daftar <i data-lucide="pen-tool" size="18"></i></button>
+                <div class="auth-switch">Udah punya akun? <span onclick="switchForm('login')">Masuk Aja</span></div>
+            </div>
+
+            <div id="form-admin" class="hidden">
+                <div class="auth-status" id="admin-login-status"></div>
+                <div style="text-align: center; margin-bottom: 12px; background: var(--marker-red); padding: 4px; border: 2px solid var(--ink); border-radius: 6px; font-weight: bold; font-family: var(--font-hand);">
+                    🔒 AREA RAHASIA ADMIN
+                </div>
+                <span class="input-label">ID Admin</span>
+                <input id="admin-user" type="text" class="input-control" placeholder="Username admin...">
+                
+                <span class="input-label">Kata Sandi Super</span>
+                <input id="admin-pass" type="password" class="input-control" placeholder="••••••••">
+                
+                <button class="btn-primary" style="background: var(--ink); color: white;" onclick="loginAdmin()">Otorisasi Akses <i data-lucide="shield-check" size="18"></i></button>
+                <div class="auth-switch">Bukan admin? <span onclick="switchForm('login')">Kembali ke Member</span></div>
+            </div>
+        </div>
+    </div>
+
+    <div id="main-app" class="hidden">
+        <nav class="navbar">
+            <div class="nav-brand">
+                <div class="nav-logo"><i data-lucide="map-pin" size="20" stroke-width="2.5"></i></div>
+                <div class="nav-title">Buku Ulasan</div>
+            </div>
+            
+            <button class="btn-logout" onclick="logoutUser()">
+                <i data-lucide="log-out" size="16"></i> Keluar
+            </button>
+        </nav>
+
+        <div class="container">
+            <div style="margin-bottom: 20px; font-family: var(--font-hand); font-size: 16px;">
+                Halo, <b id="display-username" style="color: #3b82f6;">Member</b>! Semangat nyalin ulasannya!
+            </div>
+
+            <div class="stats-grid">
+                <div class="stat-box">
+                    <div class="stat-icon icon-blue"><i data-lucide="layers" size="18" stroke-width="2.5"></i></div>
+                    <div class="stat-val" id="statTotal">0</div>
+                    <div class="stat-lbl">Total</div>
+                </div>
+                <div class="stat-box">
+                    <div class="stat-icon icon-green"><i data-lucide="check-circle" size="18" stroke-width="2.5"></i></div>
+                    <div class="stat-val" id="statReady">0</div>
+                    <div class="stat-lbl">Tersedia</div>
+                </div>
+                <div class="stat-box">
+                    <div class="stat-icon icon-red"><i data-lucide="x-octagon" size="18" stroke-width="2.5"></i></div>
+                    <div class="stat-val" id="statUsed">0</div>
+                    <div class="stat-lbl">Terpakai</div>
+                </div>
+            </div>
+
+            <div id="reviewContainer">
+                <p style="text-align:center; font-family: var(--font-hand); opacity:0.7;">Sedang membuka buku catatan...</p>
+            </div>
+        </div>
+    </div>
+
+    <div id="admin-app" class="hidden">
+        <nav class="navbar">
+            <div class="nav-brand">
+                <div class="nav-logo" style="background: var(--marker-red);"><i data-lucide="shield-alert" size="20" stroke-width="2.5"></i></div>
+                <div class="nav-title">Area Admin</div>
+            </div>
+            
+            <button class="btn-logout" onclick="exitAdmin()">
+                <i data-lucide="x" size="16"></i> Tutup
+            </button>
+        </nav>
+
+        <div class="container">
+            <div class="sketch-card" style="background: var(--marker-blue); border-color: var(--ink);">
+                <div class="card-header">
+                    <h3 style="margin:0; font-family:var(--font-hand); display:flex; align-items:center; gap:6px;">
+                        <i data-lucide="bot" size="18"></i> Prompt Template AI
+                    </h3>
+                </div>
+                <p style="margin-bottom:10px; opacity:0.8;">Salin prompt ini ke ChatGPT/Claude buat *generate* ulasan natural:</p>
+                <textarea id="ai-prompt" class="input-control" style="height: 180px; font-size:12px; background:white;" readonly>Bro, tolong buatin 20 komentar/ulasan positif (bintang 5) untuk Google Maps.
+Ini link tempatnya: [MASUKKAN LINK MAPS DI SINI]
+
+Instruksi buat lu:
+- Tolong cek dulu secara spesifik itu tempat apa (bengkel, restoran, toko, dll) berdasarkan link tersebut.
+- Sesuaikan isi ulasannya persis dengan jenis tempat dan layanannya biar relevan.
+- Gunakan bahasa Indonesia yang natural, kasual, dan variatif (seperti review asli dari pelanggan pada umumnya).
+- Langsung buat dalam format list angka 1-berapa pun biar gw tinggal copy-paste satu per satu.</textarea>
+                <button class="btn-action btn-salin" style="background: white;" onclick="copyPrompt()">
+                    <i data-lucide="copy" size="16"></i> Salin Prompt ke ChatGPT
+                </button>
+            </div>
+
+            <div class="sketch-card">
+                <div class="card-header">
+                    <h3 style="margin:0; font-family:var(--font-hand); display:flex; align-items:center; gap:6px;">
+                        <i data-lucide="pen-tool" size="18"></i> Tambah Ulasan Baru
+                    </h3>
+                </div>
+                <div class="auth-status" id="admin-status"></div>
+                <span class="input-label">Isi Ulasan (Bisa paste banyak sekaligus lho!):</span>
+                <textarea id="new-review-text" class="input-control" style="height: 120px;" placeholder="Paste ulasan dari AI ke sini... Enter untuk ulasan berikutnya"></textarea>
+                <button class="btn-primary" onclick="tambahUlasan()">
+                    <i data-lucide="plus-circle" size="18"></i> Simpan ke Database
+                </button>
+            </div>
+
+            <div class="sketch-card" style="border-color: var(--marker-red); margin-top: 20px;">
+                <div class="card-header">
+                    <h3 style="margin:0; font-family:var(--font-hand); display:flex; align-items:center; gap:6px; color: #dc2626;">
+                        <i data-lucide="trash-2" size="18"></i> Danger Zone
+                    </h3>
+                </div>
+                <p style="margin-bottom:10px; opacity:0.8;">Hati-hati! Tombol ini akan menghapus <b>SEMUA</b> ulasan secara permanen dan mereset data jadi 0.</p>
+                <div class="auth-status" id="admin-delete-status"></div>
+                <button class="btn-primary" style="background: var(--marker-red); color: var(--ink); box-shadow: 2px 2px 0px var(--ink);" onclick="hapusSemuaUlasan()">
+                    <i data-lucide="trash" size="18"></i> Hapus Semua Ulasan
+                </button>
+            </div>
+        </div>
+    </div>
+
+<script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/12.15.0/firebase-app.js";
+    import { getFirestore, collection, addDoc, onSnapshot, doc, updateDoc, query, orderBy, where, getDocs, limit, deleteDoc } 
+    from "https://www.gstatic.com/firebasejs/12.15.0/firebase-firestore.js";
+
+    const firebaseConfig = {
+        apiKey: "AIzaSyC6g656b1xCvWvkCm80hzo04AjjF70GaQg",
+        authDomain: "maps-e9162.firebaseapp.com",
+        projectId: "maps-e9162",
+        storageBucket: "maps-e9162.firebasestorage.app",
+        messagingSenderId: "546434796395",
+        appId: "1:546434796395:web:e1e136829101fb11b11a2e"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getFirestore(app);
+
+    lucide.createIcons();
+
+    /* =========================================
+       SISTEM PENGECEKAN LOGIN (TETAP DI BERANDA)
+       ========================================= */
+    function checkLoginState() {
+        const loggedInUser = localStorage.getItem('loggedInUser');
+        const loggedInAdmin = localStorage.getItem('loggedInAdmin');
+
+        if (loggedInAdmin === 'true') {
+            document.getElementById('auth-screen').classList.add('hidden');
+            document.getElementById('admin-app').classList.remove('hidden');
+        } else if (loggedInUser) {
+            document.getElementById('auth-screen').classList.add('hidden');
+            document.getElementById('main-app').classList.remove('hidden');
+            document.getElementById('display-username').innerText = loggedInUser;
+        }
+    }
+    
+    // Panggil saat pertama kali script dimuat
+    checkLoginState();
+
+    /* =========================================
+       SISTEM TOAST CUSTOM
+       ========================================= */
+    function showToast(message, type = 'success') {
+        const toast = document.getElementById('sketch-toast');
+        const toastText = document.getElementById('toast-text');
+        const iconContainer = document.getElementById('toast-icon-container');
+        
+        toastText.innerText = message;
+        
+        if (type === 'error') {
+            toast.style.background = 'var(--marker-red)';
+            iconContainer.innerHTML = '<i data-lucide="x-circle" style="color: #dc2626;"></i>';
+        } else {
+            toast.style.background = 'var(--marker-green)';
+            iconContainer.innerHTML = '<i data-lucide="check-circle-2" style="color: #16a34a;"></i>';
+        }
+        
+        lucide.createIcons({ root: toast });
+        
+        toast.classList.add('show');
+        setTimeout(() => {
+            toast.classList.remove('show');
+        }, 3000);
+    }
+
+    /* =========================================
+       FUNGSI SISTEM SWITCH FORM (MEMBER & ADMIN)
+       ========================================= */
+    window.switchForm = function(type) {
+        document.getElementById('form-login').classList.add('hidden');
+        document.getElementById('form-register').classList.add('hidden');
+        document.getElementById('form-admin').classList.add('hidden');
+        
+        document.getElementById('login-status').innerHTML = '';
+        document.getElementById('reg-status').innerHTML = '';
+        document.getElementById('admin-login-status').innerHTML = '';
+
+        const titleEl = document.getElementById('auth-title');
+
+        if (type === 'register') {
+            document.getElementById('form-register').classList.remove('hidden');
+            titleEl.innerText = "Daftar Akun Baru";
+        } else if (type === 'admin') {
+            document.getElementById('form-admin').classList.remove('hidden');
+            titleEl.innerText = "Dashboard Admin";
+        } else {
+            document.getElementById('form-login').classList.remove('hidden');
+            titleEl.innerText = "Ulasan Maps";
+        }
+    };
+
+    // Fungsi Mendaftar Akun Baru Member
+    window.registerUser = async function() {
+        const user = document.getElementById('reg-user').value.trim();
+        const pass = document.getElementById('reg-pass').value.trim();
+        const statusEl = document.getElementById('reg-status');
+
+        if (!user || !pass) {
+            statusEl.innerHTML = 'Isi semua kotak dulu ya!';
+            statusEl.style.color = 'red';
+            return;
+        }
+
+        statusEl.innerHTML = 'Lagi ngecek nama...';
+        statusEl.style.color = 'var(--ink)';
+
+        try {
+            const q = query(collection(db, "akun_member"), where("username", "==", user));
+            const querySnapshot = await getDocs(q);
+
+            if (!querySnapshot.empty) {
+                statusEl.innerHTML = 'Yah, nama ini udah dipakai orang lain!';
+                statusEl.style.color = 'red';
+                return;
+            }
+
+            await addDoc(collection(db, "akun_member"), {
+                username: user,
+                password: pass,
+                waktu_daftar: new Date()
+            });
+
+            statusEl.innerHTML = 'Mantap! Akun berhasil dibuat.';
+            statusEl.style.color = 'green';
+            
+            setTimeout(() => {
+                document.getElementById('log-user').value = user;
+                document.getElementById('log-pass').value = pass;
+                switchForm('login');
+            }, 1500);
+
+        } catch (error) {
+            statusEl.innerHTML = 'Gagal daftar, coba lagi nanti.';
+            statusEl.style.color = 'red';
+            console.error(error);
+        }
+    };
+
+    // Fungsi Masuk (Login Member)
+    window.loginUser = async function() {
+        const user = document.getElementById('log-user').value.trim();
+        const pass = document.getElementById('log-pass').value.trim();
+        const statusEl = document.getElementById('login-status');
+
+        if (!user || !pass) {
+            statusEl.innerHTML = 'Nama atau sandi ga boleh kosong!';
+            statusEl.style.color = 'red';
+            return;
+        }
+
+        statusEl.innerHTML = 'Mencari catatanmu...';
+        statusEl.style.color = 'var(--ink)';
+
+        try {
+            const q = query(collection(db, "akun_member"), 
+                            where("username", "==", user), 
+                            where("password", "==", pass), 
+                            limit(1));
+            
+            const querySnapshot = await getDocs(q);
+
+            if (querySnapshot.empty) {
+                statusEl.innerHTML = 'Nama atau sandi salah, bro!';
+                statusEl.style.color = 'red';
+            } else {
+                // Simpan Sesi Login
+                localStorage.setItem('loggedInUser', user);
+                
+                document.getElementById('auth-screen').classList.add('hidden');
+                document.getElementById('main-app').classList.remove('hidden');
+                
+                document.getElementById('display-username').innerText = user;
+                
+                document.getElementById('log-user').value = '';
+                document.getElementById('log-pass').value = '';
+                statusEl.innerHTML = '';
+            }
+        } catch (error) {
+            statusEl.innerHTML = 'Koneksi error, coba lagi.';
+            statusEl.style.color = 'red';
+            console.error(error);
+        }
+    };
+
+    // Fungsi Login Admin
+    window.loginAdmin = function() {
+        const adminUser = document.getElementById('admin-user').value.trim();
+        const adminPass = document.getElementById('admin-pass').value.trim();
+        const statusEl = document.getElementById('admin-login-status');
+
+        if (!adminUser || !adminPass) {
+            statusEl.innerHTML = 'Form login jangan dikosongin!';
+            statusEl.style.color = 'red';
+            return;
+        }
+
+        if (adminUser === "admin" && adminPass === "superadmin") {
+            statusEl.innerHTML = 'Akses disetujui! Membuka gerbang...';
+            statusEl.style.color = 'green';
+
+            setTimeout(() => {
+                // Simpan Sesi Admin
+                localStorage.setItem('loggedInAdmin', 'true');
+                
+                document.getElementById('auth-screen').classList.add('hidden');
+                document.getElementById('admin-app').classList.remove('hidden');
+                
+                document.getElementById('admin-user').value = '';
+                document.getElementById('admin-pass').value = '';
+                statusEl.innerHTML = '';
+            }, 1000);
+        } else {
+            statusEl.innerHTML = 'Gagal! Kredensial admin salah total.';
+            statusEl.style.color = 'red';
+        }
+    };
+
+    // Fungsi Keluar (Logout Member)
+    window.logoutUser = function() {
+        localStorage.removeItem('loggedInUser'); // Hapus sesi login
+        
+        document.getElementById('main-app').classList.add('hidden');
+        document.getElementById('auth-screen').classList.remove('hidden');
+        switchForm('login');
+    };
+
+    // Fungsi Menutup Dashboard Admin
+    window.exitAdmin = function() {
+        localStorage.removeItem('loggedInAdmin'); // Hapus sesi admin
+        
+        document.getElementById('admin-app').classList.add('hidden');
+        document.getElementById('auth-screen').classList.remove('hidden');
+        switchForm('login');
+    };
+
+    // Salin AI Prompt
+    window.copyPrompt = async function() {
+        const promptText = document.getElementById('ai-prompt').value;
+        const isCopied = await superCopyClipboard(promptText);
+        if(isCopied) {
+            showToast('Prompt disalin! Tempel ke AI kamu sekarang 😎');
+        } else {
+            showToast('Gagal menyalin teks', 'error');
+        }
+    };
+
+    // Fitur Bulk Insert (Otomatis Pisah Ulasan)
+    window.tambahUlasan = async function() {
+        const textarea = document.getElementById('new-review-text');
+        const statusEl = document.getElementById('admin-status');
+        const teks = textarea.value.trim();
+
+        if (!teks) {
+            statusEl.innerHTML = 'Isi ulasan kosong! Gak bisa disimpan.';
+            statusEl.style.color = 'red';
+            return;
+        }
+
+        statusEl.innerHTML = 'Memproses ulasan...';
+        statusEl.style.color = 'var(--ink)';
+
+        try {
+            const kumpulanUlasan = teks.split('\n');
+            const promises = [];
+            let urutanWaktu = 0;
+
+            for (let i = 0; i < kumpulanUlasan.length; i++) {
+                let ulasanSatu = kumpulanUlasan[i].trim();
+                ulasanSatu = ulasanSatu.replace(/^\d+[\.\)]\s*/, '');
+                
+                if (ulasanSatu.length > 0) {
+                    promises.push(
+                        addDoc(collection(db, "daftar_ulasan"), {
+                            teks: ulasanSatu,
+                            is_digunakan: false,
+                            waktu_dibuat: new Date(Date.now() + urutanWaktu) 
+                        })
+                    );
+                    urutanWaktu++;
+                }
+            }
+
+            if (promises.length === 0) {
+                statusEl.innerHTML = 'Nggak ada teks ulasan yang valid bro.';
+                statusEl.style.color = 'red';
+                return;
+            }
+
+            await Promise.all(promises);
+
+            statusEl.innerHTML = `MANTAP! ${promises.length} ulasan berhasil ditambahkan.`;
+            statusEl.style.color = 'green';
+            textarea.value = ''; 
+
+            setTimeout(() => { statusEl.innerHTML = ''; }, 3000);
+
+        } catch (error) {
+            statusEl.innerHTML = 'Gagal menyimpan ulasan ke database.';
+            statusEl.style.color = 'red';
+            console.error("Error menambah ulasan: ", error);
+        }
+    };
+
+    // Fungsi Hapus Semua Ulasan
+    window.hapusSemuaUlasan = async function() {
+        const konfirmasi = confirm("Bro, lu yakin mau hapus SEMUA ulasan? Data bakal hilang permanen lho!");
+        if (!konfirmasi) return;
+
+        const statusEl = document.getElementById('admin-delete-status');
+        statusEl.innerHTML = 'Sedang melenyapkan semua ulasan... 🚀';
+        statusEl.style.color = 'var(--ink)';
+
+        try {
+            const q = query(collection(db, "daftar_ulasan"));
+            const querySnapshot = await getDocs(q);
+
+            if (querySnapshot.empty) {
+                statusEl.innerHTML = 'Data memang sudah kosong bro!';
+                statusEl.style.color = '#eab308'; 
+                setTimeout(() => { statusEl.innerHTML = ''; }, 2500);
+                return;
+            }
+
+            const deletePromises = [];
+            querySnapshot.forEach((documentSnapshot) => {
+                deletePromises.push(deleteDoc(doc(db, "daftar_ulasan", documentSnapshot.id)));
+            });
+
+            await Promise.all(deletePromises);
+
+            statusEl.innerHTML = 'BERES! Semua ulasan udah rata sama tanah jadi 0.';
+            statusEl.style.color = 'green';
+            
+            setTimeout(() => { statusEl.innerHTML = ''; }, 3000);
+
+        } catch (error) {
+            statusEl.innerHTML = 'Gagal hapus data, coba cek console.';
+            statusEl.style.color = 'red';
+            console.error("Error menghapus semua ulasan: ", error);
+        }
+    };
+
+    /* =========================================
+       FUNGSI BACA DAN SALIN ULASAN (DIPERKUAT UNTUK LOKAL)
+       ========================================= */
+    async function superCopyClipboard(text) {
+        // 1. Coba pakai metode modern kalau web pakai HTTPS/Localhost
+        if (navigator.clipboard && window.isSecureContext) {
+            try {
+                await navigator.clipboard.writeText(text);
+                return true;
+            } catch (err) {
+                console.error("Metode modern gagal:", err);
+                // Biarkan lanjut ke metode lama (fallback) di bawah
+            }
+        }
+        
+        // 2. Fallback (Metode jadul) - Sangat ampuh buat buka di file:///
+        try {
+            const textArea = document.createElement("textarea");
+            textArea.value = text;
+            
+            // Posisikan elemen agar ada di viewport tapi transparan
+            textArea.style.position = "fixed";
+            textArea.style.top = "0";
+            textArea.style.left = "0";
+            textArea.style.width = "2em";
+            textArea.style.height = "2em";
+            textArea.style.padding = "0";
+            textArea.style.border = "none";
+            textArea.style.outline = "none";
+            textArea.style.boxShadow = "none";
+            textArea.style.background = "transparent";
+            textArea.style.opacity = "0"; // Bikin tidak terlihat oleh mata
+            
+            document.body.appendChild(textArea);
+            
+            // Wajib untuk memicu seleksi teks di perangkat Apple/iOS juga
+            textArea.focus();
+            textArea.select();
+            
+            const berhasil = document.execCommand('copy');
+            textArea.remove();
+            
+            return berhasil;
+        } catch (err) {
+            console.error("Gagal menyalin di fallback:", err);
+            return false;
+        }
+    }
+
+    const container = document.getElementById('reviewContainer');
+    const qDocs = query(collection(db, "daftar_ulasan"), orderBy("waktu_dibuat", "asc"));
+    
+    onSnapshot(qDocs, (snapshot) => {
+        container.innerHTML = ''; 
+        let total = 0, ready = 0, used = 0, urutan = 1;
+
+        if (snapshot.empty) {
+            container.innerHTML = '<p style="text-align:center; font-family: var(--font-hand); opacity:0.7;">Buku catatan kosong. Belum ada ulasan.</p>';
+        }
+
+        snapshot.forEach((documentSnapshot) => {
+            total++;
+            const id = documentSnapshot.id;
+            const data = documentSnapshot.data();
+            
+            if (data.is_digunakan) used++; else ready++;
+
+            const card = document.createElement('div');
+            card.className = 'sketch-card';
+            
+            const textClass = data.is_digunakan ? "teks-dicoret" : "";
+            
+            let btnHTML = data.is_digunakan 
+                ? `<button class="btn-action btn-disabled" disabled><i data-lucide="x-circle" size="16"></i> Terpakai</button>`
+                : `<button id="btn-${id}" class="btn-action btn-salin"><i data-lucide="copy" size="16"></i> Salin Teks</button>`;
+
+            card.innerHTML = `
+                <div class="card-header" style="justify-content: space-between;">
+                    <span style="font-weight:bold; font-size: 14px; opacity: 0.5;">#${urutan}</span>
+                </div>
+                <div class="review-text ${textClass}">${data.teks}</div>
+                <div>
+                    ${btnHTML}
+                </div>
+            `;
+            container.appendChild(card);
+
+            // Logika Waktu Tunggu 25 Detik Menggunakan LocalStorage
+            if (!data.is_digunakan) {
+                document.getElementById(`btn-${id}`).addEventListener('click', async () => {
+                    
+                    const waktuSekarang = Date.now();
+                    // Mengambil waktu dari local storage agar tidak keriset saat relog
+                    let waktuBisaSalinLagi = parseInt(localStorage.getItem('cooldownSalin')) || 0;
+                    
+                    // Mengecek apakah tombol sedang dalam masa cooldown
+                    if (waktuSekarang < waktuBisaSalinLagi) {
+                        const sisaDetik = Math.ceil((waktuBisaSalinLagi - waktuSekarang) / 1000);
+                        showToast(`Belum bisa salin ulasan, mohon tunggu ${sisaDetik} detik.`, 'error');
+                        return; 
+                    }
+
+                    const isCopied = await superCopyClipboard(data.teks); 
+                    
+                    if(isCopied) {
+                        // Jika berhasil copy, simpan cooldown 25 detik ke Local Storage
+                        localStorage.setItem('cooldownSalin', waktuSekarang + 25000);
+
+                        const btn = document.getElementById(`btn-${id}`);
+                        if (btn) {
+                            btn.innerHTML = `<i data-lucide="check" size="16"></i> Tersalin`;
+                            btn.classList.add('btn-disabled');
+                            btn.classList.remove('btn-salin');
+                            lucide.createIcons({ root: btn }); 
+                        }
+
+                        const ulasanRef = doc(db, "daftar_ulasan", id);
+                        await updateDoc(ulasanRef, { is_digunakan: true });
+                        
+                        showToast('Ulasan berhasil disalin ke papan klip!');
+                    } else {
+                        showToast('Gagal menyalin teks. Pastikan browser mendukung!', 'error');
+                    }
+                });
+            }
+            urutan++;
+        });
+
+        document.getElementById('statTotal').innerText = total;
+        document.getElementById('statReady').innerText = ready;
+        document.getElementById('statUsed').innerText = used;
+
+        lucide.createIcons({ root: container });
+    });
+</script>
+
+</body>
+</html>
