@@ -273,10 +273,10 @@
                 <div style="text-align: center; margin-bottom: 12px; background: var(--marker-red); padding: 4px; border: 2px solid var(--ink); border-radius: 6px; font-weight: bold; font-family: var(--font-hand);">
                     🔒 AREA RAHASIA ADMIN
                 </div>
-                <span class="input-label">ID Admin</span>
-                <input id="admin-user" type="text" class="input-control" placeholder="Username admin...">
+                <span class="input-label">Email Admin</span>
+                <input id="admin-user" type="email" class="input-control" placeholder="Email admin...">
                 
-                <span class="input-label">Kata Sandi Super</span>
+                <span class="input-label">Kata Sandi Firebase</span>
                 <input id="admin-pass" type="password" class="input-control" placeholder="••••••••">
                 
                 <button class="btn-primary" style="background: var(--ink); color: white;" onclick="loginAdmin()">Otorisasi Akses <i data-lucide="shield-check" size="18"></i></button>
@@ -390,6 +390,7 @@ Instruksi buat lu:
 
 <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/12.15.0/firebase-app.js";
+    import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/12.15.0/firebase-auth.js";
     import { getFirestore, collection, addDoc, onSnapshot, doc, updateDoc, query, orderBy, where, getDocs, limit, deleteDoc } 
     from "https://www.gstatic.com/firebasejs/12.15.0/firebase-firestore.js";
 
@@ -403,6 +404,7 @@ Instruksi buat lu:
     };
 
     const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
     const db = getFirestore(app);
 
     lucide.createIcons();
@@ -412,16 +414,21 @@ Instruksi buat lu:
        ========================================= */
     function checkLoginState() {
         const loggedInUser = localStorage.getItem('loggedInUser');
-        const loggedInAdmin = localStorage.getItem('loggedInAdmin');
-
-        if (loggedInAdmin === 'true') {
-            document.getElementById('auth-screen').classList.add('hidden');
-            document.getElementById('admin-app').classList.remove('hidden');
-        } else if (loggedInUser) {
-            document.getElementById('auth-screen').classList.add('hidden');
-            document.getElementById('main-app').classList.remove('hidden');
-            document.getElementById('display-username').innerText = loggedInUser;
-        }
+        
+        // Check Firebase Auth State untuk Admin
+        onAuthStateChanged(auth, (user) => {
+            if (user) {
+                // Admin sudah login via Firebase Auth
+                document.getElementById('auth-screen').classList.add('hidden');
+                document.getElementById('admin-app').classList.remove('hidden');
+                localStorage.setItem('loggedInAdmin', 'true');
+            } else if (loggedInUser) {
+                // Member login
+                document.getElementById('auth-screen').classList.add('hidden');
+                document.getElementById('main-app').classList.remove('hidden');
+                document.getElementById('display-username').innerText = loggedInUser;
+            }
+        });
     }
     
     // Panggil saat pertama kali script dimuat
@@ -572,25 +579,31 @@ Instruksi buat lu:
         }
     };
 
-    // Fungsi Login Admin
-    window.loginAdmin = function() {
-        const adminUser = document.getElementById('admin-user').value.trim();
-        const adminPass = document.getElementById('admin-pass').value.trim();
+    // Fungsi Login Admin dengan Firebase Authentication
+    window.loginAdmin = async function() {
+        const email = document.getElementById('admin-user').value.trim();
+        const password = document.getElementById('admin-pass').value.trim();
         const statusEl = document.getElementById('admin-login-status');
 
-        if (!adminUser || !adminPass) {
-            statusEl.innerHTML = 'Form login jangan dikosongin!';
+        if (!email || !password) {
+            statusEl.innerHTML = 'Email dan password tidak boleh kosong!';
             statusEl.style.color = 'red';
             return;
         }
 
-        if (adminUser === "admin" && adminPass === "superadmin") {
+        statusEl.innerHTML = 'Mengecek kredensial admin...';
+        statusEl.style.color = 'var(--ink)';
+
+        try {
+            // Menggunakan Firebase Authentication untuk login admin
+            const userCredential = await signInWithEmailAndPassword(auth, email, password);
+            
             statusEl.innerHTML = 'Akses disetujui! Membuka gerbang...';
             statusEl.style.color = 'green';
 
             setTimeout(() => {
-                // Simpan Sesi Admin
                 localStorage.setItem('loggedInAdmin', 'true');
+                localStorage.setItem('adminUID', userCredential.user.uid);
                 
                 document.getElementById('auth-screen').classList.add('hidden');
                 document.getElementById('admin-app').classList.remove('hidden');
@@ -599,15 +612,29 @@ Instruksi buat lu:
                 document.getElementById('admin-pass').value = '';
                 statusEl.innerHTML = '';
             }, 1000);
-        } else {
-            statusEl.innerHTML = 'Gagal! Kredensial admin salah total.';
+
+        } catch (error) {
+            let errorMessage = 'Gagal login admin.';
+            
+            if (error.code === 'auth/user-not-found') {
+                errorMessage = 'Email admin tidak terdaftar!';
+            } else if (error.code === 'auth/wrong-password') {
+                errorMessage = 'Password salah!';
+            } else if (error.code === 'auth/invalid-email') {
+                errorMessage = 'Format email tidak valid!';
+            } else if (error.code === 'auth/too-many-requests') {
+                errorMessage = 'Terlalu banyak percobaan. Coba lagi nanti.';
+            }
+            
+            statusEl.innerHTML = errorMessage;
             statusEl.style.color = 'red';
+            console.error("Error login admin: ", error);
         }
     };
 
     // Fungsi Keluar (Logout Member)
     window.logoutUser = function() {
-        localStorage.removeItem('loggedInUser'); // Hapus sesi login
+        localStorage.removeItem('loggedInUser');
         
         document.getElementById('main-app').classList.add('hidden');
         document.getElementById('auth-screen').classList.remove('hidden');
@@ -615,12 +642,18 @@ Instruksi buat lu:
     };
 
     // Fungsi Menutup Dashboard Admin
-    window.exitAdmin = function() {
-        localStorage.removeItem('loggedInAdmin'); // Hapus sesi admin
-        
-        document.getElementById('admin-app').classList.add('hidden');
-        document.getElementById('auth-screen').classList.remove('hidden');
-        switchForm('login');
+    window.exitAdmin = async function() {
+        try {
+            await signOut(auth);
+            localStorage.removeItem('loggedInAdmin');
+            localStorage.removeItem('adminUID');
+            
+            document.getElementById('admin-app').classList.add('hidden');
+            document.getElementById('auth-screen').classList.remove('hidden');
+            switchForm('login');
+        } catch (error) {
+            console.error("Error logout: ", error);
+        }
     };
 
     // Salin AI Prompt
